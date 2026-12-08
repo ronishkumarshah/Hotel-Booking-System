@@ -113,11 +113,6 @@ Configure site settings through the admin panel:
 
 This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
-## Contact
-
-- **Developer:** Saroj Sardar
-- **Email:** sarojsardar@example.com
-- **WhatsApp:** +977-9815310063
 
 ## Acknowledgments
 
