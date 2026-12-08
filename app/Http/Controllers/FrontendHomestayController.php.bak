@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Homestay;
+use App\Models\Setting;
+use Illuminate\Http\Request;
+
+class FrontendHomestayController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Homestay::where('is_active', true);
+        
+        if ($request->filled('search')) {
+            $searchTerm = $request->search;
+            $query->where(function($q) use ($searchTerm) {
+                $q->where('name', 'like', '%' . $searchTerm . '%')
+                  ->orWhere('description', 'like', '%' . $searchTerm . '%')
+                  ->orWhere('location', 'like', '%' . $searchTerm . '%');
+            });
+        }
+        
+        if ($request->filled('location')) {
+            $query->where('location', 'like', '%' . $request->location . '%');
+        }
+        
+        if ($request->filled('max_guests')) {
+            $query->where('max_guests', '>=', $request->max_guests);
+        }
+        
+        if ($request->filled('max_price')) {
+            $query->whereHas('pricing', function($pricingQuery) use ($request) {
+                $pricingQuery->where('price_per_night', '<=', $request->max_price);
+            });
+        }
+        
+
+        
+        $homestays = $query->paginate(12)->appends($request->query());
+        
+        $settings = [
+            'currency_symbol' => Setting::get('currency_symbol', 'Rs. '),
+            'whatsapp' => Setting::get('whatsapp', '9779815310063'),
+            'site_name' => Setting::get('site_name', 'Sahi Land Hotel Pvt. Ltd.'),
+            'site_description' => Setting::get('site_description', 'Premium hotel accommodation with exceptional service'),
+            'site_keywords' => Setting::get('site_keywords', 'hotel, luxury, booking, accommodation, hospitality'),
+            'site_logo' => Setting::get('site_logo'),
+            'site_favicon' => Setting::get('site_favicon'),
+            'site_phone' => Setting::get('site_phone', '984-0266633'),
+            'site_email' => Setting::get('site_email', 'info@sahilandhotel.com'),
+            'site_address' => Setting::get('site_address', 'Nagarjun municipality, 1 Raniban Rd, Kathmandu 44600'),
+            'site_tagline' => Setting::get('site_tagline', 'Experience Luxury & Comfort'),
+            'facebook_url' => Setting::get('facebook_url', '#'),
+            'instagram_url' => Setting::get('instagram_url', '#'),
+            'tripadvisor_url' => Setting::get('tripadvisor_url', '#'),
+            'booking_url' => Setting::get('booking_url', '#')
+        ];
+        
+        return view('frontend.homestays.index', compact('homestays', 'settings'));
+    }
+    
+    public function show($slug)
+    {
+        $homestay = Homestay::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        
+        $settings = [
+            'currency_symbol' => Setting::get('currency_symbol', '$'),
+            'whatsapp' => Setting::get('whatsapp', '9779815310063'),
+            'site_name' => Setting::get('site_name', 'Sahi Land Hotel Pvt. Ltd.'),
+            'site_description' => Setting::get('site_description', 'Premium hotel accommodation with exceptional service'),
+            'site_keywords' => Setting::get('site_keywords', 'hotel, luxury, booking, accommodation, hospitality'),
+            'site_logo' => Setting::get('site_logo'),
+            'site_favicon' => Setting::get('site_favicon'),
+            'site_phone' => Setting::get('site_phone', '984-0266633'),
+            'site_email' => Setting::get('site_email', 'info@sahilandhotel.com'),
+            'site_address' => Setting::get('site_address', 'Nagarjun municipality, 1 Raniban Rd, Kathmandu 44600'),
+            'site_tagline' => Setting::get('site_tagline', 'Experience Luxury & Comfort'),
+            'facebook_url' => Setting::get('facebook_url', '#'),
+            'instagram_url' => Setting::get('instagram_url', '#'),
+            'tripadvisor_url' => Setting::get('tripadvisor_url', '#'),
+            'booking_url' => Setting::get('booking_url', '#')
+        ];
+        
+        return view('frontend.homestays.show', compact('homestay', 'settings'));
+    }
+
+    public function calculatePrice(Request $request)
+    {
+        $homestay = Homestay::findOrFail($request->homestay_id);
+        $guests = $request->guests ?? 2;
+        $price = $homestay->calculatePrice($guests);
+        
+        return response()->json([
+            'price' => $price,
+            'formatted_price' => number_format($price, 0)
+        ]);
+    }
+}
